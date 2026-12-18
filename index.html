@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Alps Viewer</title>
+  <link rel="stylesheet" href="https://api.mapbox.com/mapbox-gl-js/v3.37.1/mapbox-gl.css" />
+  <style>
+    html,
+    body,
+    #map {
+      height: 100%;
+      margin: 0;
+    }
+
+    #terrain {
+      color: #333;
+      font: inherit;
+      font-weight: bold;
+    }
+
+    #satellite.on .mapboxgl-ctrl-icon {
+      background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='%23333'><path d='M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM5 5h3c0 1.66-1.34 3-3 3V5zm0 5.91c0-.49.36-.9.85-.98 2.08-.36 3.72-2 4.08-4.08.08-.49.49-.85.98-.85.61 0 1.09.53 1 1.13-.48 2.96-2.81 5.3-5.77 5.78-.6.1-1.14-.39-1.14-1zm.63 6.28l2.49-3.2c.2-.25.58-.26.78-.01l2.1 2.53 3.1-3.99c.2-.26.6-.26.8.01l3.51 4.68c.25.33.01.8-.4.8H6.02c-.41-.01-.65-.49-.39-.82z'/></svg>");
+    }
+
+    #satellite .mapboxgl-ctrl-icon {
+      background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='%23333'><path d='M13.2 7.07L10.25 11l2.25 3c.33.44.24 1.07-.2 1.4-.44.33-1.07.25-1.4-.2-1.05-1.4-2.31-3.07-3.1-4.14-.4-.53-1.2-.53-1.6 0l-4 5.33c-.49.67-.02 1.61.8 1.61h18c.82 0 1.29-.94.8-1.6l-7-9.33c-.4-.54-1.2-.54-1.6 0z'/></svg>");
+    }
+
+    #hillshade,
+    #slope {
+      color: #333;
+    }
+
+    #hillshade.on .strike,
+    #slope.on .strike {
+      display: none;
+    }
+
+    #hillshade svg,
+    #slope svg {
+      display: block;
+      margin: auto;
+    }
+
+    #legend {
+      padding: 4px 8px;
+      color: #333;
+    }
+
+    body:not(:has(#slope.on)) #legend {
+      display: none;
+    }
+
+    #legend span {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="map"></div>
+  <!-- main.js adds it to the top left of the map; the classes and colors of
+       slope.js -->
+  <div id="legend" class="mapboxgl-ctrl mapboxgl-ctrl-group">
+    <div><span style="background: #fff100"></span>30–34°</div>
+    <div><span style="background: #ff9f00"></span>35–39°</div>
+    <div><span style="background: #ff0000"></span>40–44°</div>
+    <div><span style="background: #ad07ff"></span>≥ 45°</div>
+  </div>
+  <!-- main.js adds them to the box of the zoom and compass buttons -->
+  <template id="switches">
+    <button id="satellite" class="on" type="button" title="Satellite">
+      <span class="mapboxgl-ctrl-icon"></span>
+    </button>
+    <button id="terrain" class="on" type="button">3D</button>
+    <button id="hillshade" type="button" title="Hillshade">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+        <path
+          d="M12,4.81L12,19c-3.31,0-6-2.63-6-5.87c0-1.56,0.62-3.03,1.75-4.14L12,4.81 M6.35,7.56L6.35,7.56C4.9,8.99,4,10.96,4,13.13 C4,17.48,7.58,21,12,21c4.42,0,8-3.52,8-7.87c0-2.17-0.9-4.14-2.35-5.57l0,0L12.7,2.69c-0.39-0.38-1.01-0.38-1.4,0L6.35,7.56z" />
+        <path class="strike" d="M3 3l18 18" stroke="#fff" stroke-width="4" />
+        <path class="strike" d="M3 3l18 18" stroke="currentColor" stroke-width="2" />
+      </svg>
+    </button>
+    <button id="slope" type="button" title="Slope">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+        <path
+          d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12zm3-4C8.67 8 8 7.33 8 6.5S8.67 5 9.5 5s1.5.67 1.5 1.5S10.33 8 9.5 8zm5 0c-.83 0-1.5-.67-1.5-1.5S13.67 5 14.5 5s1.5.67 1.5 1.5S15.33 8 14.5 8zm3 4c-.83 0-1.5-.67-1.5-1.5S16.67 9 17.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z" />
+        <path class="strike" d="M3 3l18 18" stroke="#fff" stroke-width="4" />
+        <path class="strike" d="M3 3l18 18" stroke="currentColor" stroke-width="2" />
+      </svg>
+    </button>
+  </template>
+  <script src="https://api.mapbox.com/mapbox-gl-js/v3.37.1/mapbox-gl.js"></script>
+  <!-- sets mapboxgl.accessToken; not in the repository -->
+  <script src="token.js"></script>
+  <script src="slope.js"></script>
+  <script src="main.js"></script>
+</body>
+
+</html>
