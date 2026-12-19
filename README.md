@@ -6,6 +6,7 @@ A [Mapbox](https://docs.mapbox.com/mapbox-gl-js/) map of Austria with these cust
 - 3D terrain of [Mapterhorn](https://mapterhorn.com)
 - Hillshade overlay
 - Slope overlay, computed on the GPU from the elevation of Mapterhorn
+- Ski route overlay, the segments of the ski route network of ÖAV, DAV and AVS from [skitourenguru/Routes](https://github.com/skitourenguru/Routes)
 
 ## Development
 

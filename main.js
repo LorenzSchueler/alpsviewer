@@ -69,6 +69,38 @@ const overlays = {
     },
   },
   slope: new SlopeLayer(elevation),
+  // the ski route network of ÖAV, DAV and AVS; loadSegments fills in the data
+  segments: {
+    id: "segments-layer",
+    type: "line",
+    source: {
+      type: "geojson",
+      data: { type: "FeatureCollection", features: [] },
+      attribution:
+        '<a href="https://github.com/skitourenguru/Routes">© ÖAV, DAV, AVS – Ski Touring Routes for Austria, Germany and South Tyrol, CC BY-ND 4.0</a>',
+    },
+    layout: { visibility: "none" },
+    paint: { "line-color": "#0050ff", "line-width": 2 },
+  },
+};
+
+// the segments of the network in Austria Lambert (EPSG:31287), converted to
+// longitude and latitude
+const loadSegments = async () => {
+  const response = await fetch(
+    "https://raw.githubusercontent.com/skitourenguru/Routes/main/Austria/Austria_Segments.geojson",
+  );
+  const segments = await response.json();
+  const toWgs84 = proj4(
+    "+proj=lcc +lat_0=47.5 +lon_0=13.3333333333333 +lat_1=49 +lat_2=46 +x_0=400000 +y_0=400000 +ellps=bessel +towgs84=577.326,90.129,463.919,5.137,1.474,5.297,2.4232 +units=m +no_defs",
+    "WGS84",
+  );
+  for (const { geometry } of segments.features) {
+    geometry.coordinates = geometry.coordinates.map((p) => toWgs84.forward(p));
+  }
+  // style.load adds the layer again with this data
+  overlays.segments.source.data = segments;
+  map.getSource("segments-layer")?.setData(segments);
 };
 
 const updateTerrain = () => {
@@ -144,3 +176,8 @@ for (const name of Object.keys(overlays)) {
     updateOverlays();
   });
 }
+
+// the first click shows the segments
+document
+  .getElementById("segments")
+  .addEventListener("click", loadSegments, { once: true });
